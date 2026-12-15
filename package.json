@@ -10,15 +10,22 @@
     "seed": "node seed.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.19.1"
   },
   "devDependencies": {
     "nodemon": "^1.14.10"
   },
-  "keywords": ["express", "mongodb", "mongoose", "rest-api"],
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "rest-api"
+  ],
   "author": "Achmad Faiz Yudha Ramadhan - 2428240113",
   "license": "ISC",
   "repository": {

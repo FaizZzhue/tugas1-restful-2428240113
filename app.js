@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const logger = require("./middlewares/logger");
+const authRoutes = require("./routes/authRoutes");
 const movieRoutes = require("./routes/movieRoutes");
 const cinemaRoutes = require("./routes/cinemaRoutes");
 const connectDatabase = require("./config/database");
@@ -25,22 +26,26 @@ app.get("/", (req, res) => {
     topik: 9,
     topikNama: "Bioskop - Film",
     database: "MongoDB",
-    resource: ["/movies", "/cinemas"],
+    resource: ["/auth", "/movies", "/cinemas"],
     endpoints: [
+      "POST /auth/register",
+      "POST /auth/login",
+      "GET /auth/me",
       "GET /movies (filtering, pagination, sorting, projection)",
       "GET /movies/:id",
-      "POST /movies",
-      "PUT /movies/:id",
-      "DELETE /movies/:id",
+      "POST /movies (user, admin)",
+      "PUT /movies/:id (user, admin)",
+      "DELETE /movies/:id (admin)",
       "GET /cinemas",
       "GET /cinemas/:id",
-      "POST /cinemas",
-      "PUT /cinemas/:id",
-      "DELETE /cinemas/:id",
+      "POST /cinemas (user, admin)",
+      "PUT /cinemas/:id (user, admin)",
+      "DELETE /cinemas/:id (admin)",
     ],
   });
 });
 
+app.use("/auth", authRoutes);
 app.use("/movies", movieRoutes);
 app.use("/cinemas", cinemaRoutes);
 app.use(notFoundHandler);
