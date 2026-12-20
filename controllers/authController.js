@@ -139,4 +139,141 @@ const me = async (req, res) => {
   });
 };
 
-module.exports = { register, login, me };
+const updateMe = async (req, res) => {
+  const { username, email, alamat } = req.body || {};
+  const user = await User.findById(req.user.id);
+  if (!user) {
+    return res.status(404).json({
+      status: "error",
+      message: "Pengguna tidak ditemukan",
+      data: null,
+    });
+  }
+
+  let usernameBerubah = false;
+  if (username !== undefined) {
+    const cleanUsername = String(username).trim();
+    if (cleanUsername.length < 3) {
+      return res.status(400).json({
+        status: "error",
+        message: "Username minimal 3 karakter",
+        data: null,
+      });
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(cleanUsername)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Username hanya boleh berisi huruf, angka, dan garis bawah (_)",
+        data: null,
+      });
+    }
+    if (cleanUsername !== user.username) {
+      const dipakai = await User.findOne({ username: cleanUsername, _id: { $ne: user._id } }).lean();
+      if (dipakai) {
+        return res.status(409).json({
+          status: "error",
+          message: `Username "${cleanUsername}" sudah digunakan`,
+          data: null,
+        });
+      }
+      user.username = cleanUsername;
+      usernameBerubah = true;
+    }
+  }
+
+  if (email !== undefined) {
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Format email tidak valid",
+        data: null,
+      });
+    }
+    user.email = cleanEmail;
+  }
+
+  if (alamat && typeof alamat === "object") {
+    user.alamat = {
+      jalan: alamat.jalan !== undefined ? String(alamat.jalan).trim() : user.alamat?.jalan || "",
+      kota: alamat.kota !== undefined ? String(alamat.kota).trim() : user.alamat?.kota || "",
+    };
+  }
+
+  await user.save();
+
+  // Jika username berubah, terbitkan token baru agar payload tetap sinkron
+  let token;
+  let berlakuSampai = req.user.berlakuSampai;
+  if (usernameBerubah) {
+    const expiresIn = process.env.JWT_EXPIRES_IN || "1d";
+    token = jwt.sign(
+      { id: user._id.toString(), username: user.username, role: user.role },
+      getJwtSecret(),
+      { expiresIn }
+    );
+    const decoded = jwt.decode(token);
+    berlakuSampai = decoded?.exp ? new Date(decoded.exp * 1000).toISOString() : null;
+  }
+
+  return res.status(200).json({
+    status: "success",
+    message: "Profil berhasil diperbarui",
+    ...(token ? { token } : {}),
+    data: {
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      alamat: user.alamat,
+      berlakuSampai,
+    },
+  });
+};
+
+const changePassword = async (req, res) => {
+  const { passwordLama, passwordBaru } = req.body || {};
+  if (!passwordLama || !passwordBaru) {
+    return res.status(400).json({
+      status: "error",
+      message: "Kata sandi saat ini dan kata sandi baru wajib diisi",
+      data: null,
+    });
+  }
+  if (String(passwordBaru).length < 8 || !/(?=.*[A-Za-z])(?=.*\d)/.test(String(passwordBaru))) {
+    return res.status(400).json({
+      status: "error",
+      message: "Kata sandi baru minimal 8 karakter dengan kombinasi huruf dan angka",
+      data: null,
+    });
+  }
+
+  const user = await User.findById(req.user.id).select("+passwordHash");
+  if (!user) {
+    return res.status(404).json({
+      status: "error",
+      message: "Pengguna tidak ditemukan",
+      data: null,
+    });
+  }
+
+  const cocok = await bcrypt.compare(String(passwordLama), user.passwordHash);
+  if (!cocok) {
+    return res.status(400).json({
+      status: "error",
+      message: "Kata sandi saat ini tidak sesuai",
+      data: null,
+    });
+  }
+
+  user.passwordHash = await bcrypt.hash(String(passwordBaru), 10);
+  await user.save();
+
+  return res.status(200).json({
+    status: "success",
+    message: "Kata sandi berhasil diperbarui",
+    data: null,
+  });
+};
+
+module.exports = { register, login, me, updateMe, changePassword };
