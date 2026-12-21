@@ -13,11 +13,23 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : true,
-}));
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((s) => s.trim()).filter(Boolean)
+  : true;
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(logger);
 app.use(express.json());
+
+// Pastikan MongoDB terhubung sebelum melayani endpoint database (penting untuk Vercel Serverless)
+const ensureDatabase = async (req, res, next) => {
+  try {
+    await connectDatabase();
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
 
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -31,6 +43,8 @@ app.get("/", (req, res) => {
       "POST /auth/register",
       "POST /auth/login",
       "GET /auth/me",
+      "PUT /auth/me",
+      "PUT /auth/password",
       "GET /movies (filtering, pagination, sorting, projection)",
       "GET /movies/:id",
       "POST /movies (user, admin)",
@@ -45,9 +59,9 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/auth", authRoutes);
-app.use("/movies", movieRoutes);
-app.use("/cinemas", cinemaRoutes);
+app.use("/auth", ensureDatabase, authRoutes);
+app.use("/movies", ensureDatabase, movieRoutes);
+app.use("/cinemas", ensureDatabase, cinemaRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
