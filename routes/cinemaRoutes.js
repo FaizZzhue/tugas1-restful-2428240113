@@ -5,8 +5,8 @@ const { wajibLogin, wajibRole } = require("../middlewares/authMiddleware");
 
 router.get("/", cinemaController.getCinemas);
 router.get("/:id", cinemaController.getCinemaById);
-router.post("/", wajibLogin, wajibRole("user", "admin"), cinemaController.createCinema);
-router.put("/:id", wajibLogin, wajibRole("user", "admin"), cinemaController.updateCinema);
+router.post("/", wajibLogin, wajibRole("admin"), cinemaController.createCinema);
+router.put("/:id", wajibLogin, wajibRole("admin"), cinemaController.updateCinema);
 router.delete("/:id", wajibLogin, wajibRole("admin"), cinemaController.deleteCinema);
 
 module.exports = router;

@@ -9,11 +9,11 @@ router.get("/", movieController.getMovies);
 // GET /movies/:id
 router.get("/:id", movieController.getMovieById);
 
-// POST /movies (user, admin)
-router.post("/", wajibLogin, wajibRole("user", "admin"), movieController.createMovie);
+// POST /movies (khusus admin)
+router.post("/", wajibLogin, wajibRole("admin"), movieController.createMovie);
 
-// PUT /movies/:id (user, admin)
-router.put("/:id", wajibLogin, wajibRole("user", "admin"), movieController.updateMovie);
+// PUT /movies/:id (khusus admin)
+router.put("/:id", wajibLogin, wajibRole("admin"), movieController.updateMovie);
 
 // DELETE /movies/:id (khusus admin)
 router.delete("/:id", wajibLogin, wajibRole("admin"), movieController.deleteMovie);
